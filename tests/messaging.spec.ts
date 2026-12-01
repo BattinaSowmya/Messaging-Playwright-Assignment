@@ -1,12 +1,11 @@
 
-import { test, expect } from '@playwright/test';
-import { MessagingPage } from '../pages/MessagingPage.js';
+import { test, expect } from '../fixtures/messaging.fixture.js';
 import { messageTestData } from '../test-data/messages.js';
 
 test.describe('Messaging Application Tests', () => {
 
   // Test 1: Verify successful message submission
-  test('user can send a message successfully', async ({ page }) => {
+  test('user can send a message successfully', async ({ page, messagingPage }) => {
 
     await page.route('**/api/send-message', async route => {
 
@@ -28,9 +27,6 @@ test.describe('Messaging Application Tests', () => {
       });
     });
 
-    const messagingPage = new MessagingPage(page);
-
-    await messagingPage.navigate();
     await messagingPage.sendMessage(messageTestData.validMessage);
 
     await expect(messagingPage.messageList)
@@ -41,7 +37,7 @@ test.describe('Messaging Application Tests', () => {
 
 
   // Test 2: Verify empty message is not submitted
-  test('user cannot send an empty message', async ({ page }) => {
+  test('user cannot send an empty message', async ({ page, messagingPage }) => {
 
     let apiCalled = false;
 
@@ -49,10 +45,6 @@ test.describe('Messaging Application Tests', () => {
       apiCalled = true;
       await route.continue();
     });
-
-    const messagingPage = new MessagingPage(page);
-
-    await messagingPage.navigate();
 
     await expect(messagingPage.sendButton).toBeEnabled();
 
@@ -65,7 +57,7 @@ test.describe('Messaging Application Tests', () => {
 
 
   // Test 3: Verify behavior when API returns HTTP 500
-  test('application handles API failure', async ({ page }) => {
+  test('application handles API failure', async ({ page, messagingPage }) => {
 
     await page.route('**/api/send-message', async route => {
 
@@ -79,9 +71,6 @@ test.describe('Messaging Application Tests', () => {
       });
     });
 
-    const messagingPage = new MessagingPage(page);
-
-    await messagingPage.navigate();
     await messagingPage.sendMessage(messageTestData.validMessage);
 
     await expect(messagingPage.messageList).toBeEmpty();
@@ -92,7 +81,7 @@ test.describe('Messaging Application Tests', () => {
 
 
   // Test 4: Verify multiple messages can be sent
-  test('user can send multiple messages successfully', async ({ page }) => {
+  test('user can send multiple messages successfully', async ({ page, messagingPage }) => {
 
     await page.route('**/api/send-message', async route => {
 
@@ -108,10 +97,6 @@ test.describe('Messaging Application Tests', () => {
       });
     });
 
-    const messagingPage = new MessagingPage(page);
-
-    await messagingPage.navigate();
-
     for (const message of messageTestData.multipleMessages) {
       await messagingPage.sendMessage(message);
     }
@@ -124,40 +109,38 @@ test.describe('Messaging Application Tests', () => {
     }
   });
 
+
   // Test 5: Verify special characters in messages
-test('user can send messages with special characters', async ({ page }) => {
+  test('user can send messages with special characters', async ({ page, messagingPage }) => {
 
-  await page.route('**/api/send-message', async route => {
+    await page.route('**/api/send-message', async route => {
 
-    const requestBody = route.request().postDataJSON() as {
-      message: string;
-    };
+      const requestBody = route.request().postDataJSON() as {
+        message: string;
+      };
 
-    expect(requestBody.message).toBe(
+      expect(requestBody.message).toBe(
+        messageTestData.specialCharacterMessage
+      );
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          message: requestBody.message,
+        }),
+      });
+    });
+
+    await messagingPage.sendMessage(
       messageTestData.specialCharacterMessage
     );
 
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        success: true,
-        message: requestBody.message,
-      }),
-    });
+    await expect(messagingPage.messageList)
+      .toContainText(messageTestData.specialCharacterMessage);
+
+    await expect(messagingPage.messageInput).toHaveValue('');
   });
 
-  const messagingPage = new MessagingPage(page);
-
-  await messagingPage.navigate();
-
-  await messagingPage.sendMessage(
-    messageTestData.specialCharacterMessage
-  );
-
-  await expect(messagingPage.messageList)
-    .toContainText(messageTestData.specialCharacterMessage);
-
-  await expect(messagingPage.messageInput).toHaveValue('');
-});
 });

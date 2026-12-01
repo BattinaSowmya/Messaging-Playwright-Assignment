@@ -1,36 +1,37 @@
-# Messaging Application – Playwright Automation
+# Messaging Application – Playwright Automation Framework
 
-## Project Overview
+## 1. Project Overview
 
-This project contains an end-to-end automation framework developed using Playwright and TypeScript to test a simple messaging application.
+A UI automation framework developed using **Playwright and TypeScript** to test a simple messaging application.
 
-The framework validates message submission, input handling, multiple message submissions, and API failure scenarios.
+The framework uses Page Object Model (POM), custom Playwright fixtures, API mocking, and GitHub Actions for CI/CD execution.
 
-## Technologies Used
+## 2. Tech Stack
 
 - Playwright
 - TypeScript
-- Node.js
+- Node.js and npm
+- Python 3 (local application server)
 - Git and GitHub
-- HTML
-- Python HTTP Server (for local application hosting)
+- GitHub Actions
+- Playwright HTML Reporter
 
-## Project Structure
+## 3. Project Structure
 
 ```text
 Messaging-Playwright-Assignment/
 │
+├── .github/
+│   └── workflows/
+│       └── playwright.yml
 ├── app/
 │   └── dummy-messaging-app.html
-│
 ├── fixtures/
-│
+│   └── messaging.fixture.ts
 ├── pages/
 │   └── MessagingPage.ts
-│
 ├── test-data/
 │   └── messages.ts
-│
 ├── tests/
 │   └── messaging.spec.ts
 │
@@ -38,73 +39,46 @@ Messaging-Playwright-Assignment/
 ├── package.json
 ├── package-lock.json
 ├── playwright.config.ts
-├── README.md
-└── tsconfig.json
+├── tsconfig.json
+└── README.md
 ```
 
-## Framework Design
+## 4. Setup and Execution
 
-The framework follows the Page Object Model (POM) design pattern.
+### Prerequisites
 
-- **Pages:** Contains page classes, locators, and reusable application actions.
-- **Tests:** Contains test scenarios and validation logic.
-- **Test Data:** Maintains reusable test data separately from test scripts.
-- **App:** Contains the dummy messaging application.
-- **Playwright Config:** Defines browser settings, test execution, reporting, and local web server configuration.
-
-## Automated Test Scenarios
-
-The following scenarios are covered:
-
-1. Verify successful message submission.
-2. Verify that an empty message is not submitted.
-3. Verify application behavior when the API returns an HTTP 500 response.
-4. Verify that multiple messages can be submitted successfully.
-5. Verify message submission with special characters.
-
-## API Mocking
-
-The application does not have a real backend service.
-
-Playwright's `page.route()` is used to intercept API requests and mock API responses.
-
-This allows the framework to validate both successful and unsuccessful API scenarios without depending on an external backend.
-
-## Prerequisites
-
-- Node.js
+- Node.js 22 or compatible
 - npm
+- Python 3
 - Git
 
-## Installation
-
-Clone the repository:
+### Clone the repository
 
 ```bash
 git clone https://github.com/BattinaSowmya/Messaging-Playwright-Assignment.git
-```
-
-Navigate to the project directory:
-
-```bash
 cd Messaging-Playwright-Assignment
 ```
 
-Install dependencies:
+### Install dependencies and browser
 
 ```bash
-npm install
-```
-
-Install the Playwright Chromium browser:
-
-```bash
+npm ci
 npx playwright install chromium
 ```
 
-## Running Tests
+### Run the application manually (optional)
 
-Run all tests:
+```bash
+python3 -m http.server 4173 --bind 127.0.0.1 --directory app
+```
+
+Application URL:
+
+`http://127.0.0.1:4173/dummy-messaging-app.html`
+
+The application server is automatically started by Playwright's `webServer` configuration during test execution.
+
+### Run tests
 
 ```bash
 npx playwright test
@@ -122,19 +96,88 @@ Run TypeScript validation:
 npx tsc --noEmit
 ```
 
-## Test Reports
+## 5. Test Coverage
 
-Generate and view the HTML report:
+The framework covers five scenarios:
+
+| Scenario | Validation |
+|---|---|
+| Successful message submission | Message displayed and input cleared |
+| Empty message submission | API request is not triggered |
+| API failure (HTTP 500) | Message is not displayed and input retains its value |
+| Multiple messages | Multiple messages are submitted and displayed correctly |
+| Special characters | Special characters, numbers, and emojis are handled correctly |
+
+## 6. Framework Design
+
+The framework follows the **Page Object Model (POM)** design pattern.
+
+- **Page Object:** Centralizes locators and reusable UI actions in `MessagingPage.ts`.
+- **Custom Fixtures:** `messaging.fixture.ts` initializes the page object and navigates to the application, avoiding repeated setup code.
+- **Test Data:** Reusable test data is maintained separately in `test-data/messages.ts`.
+
+This structure improves readability, reusability, and maintainability.
+
+## 7. API Mocking Approach
+
+Since the application does not have a real backend, Playwright's `page.route()` is used to intercept the `POST /api/send-message` request and return controlled mock responses.
+
+Scenarios include:
+- Successful API response.
+- HTTP 500 server error.
+- Multiple message submissions.
+
+**Reason for choosing this approach:** It eliminates backend dependency and provides predictable, repeatable test execution while allowing positive and negative API scenarios to be validated.
+
+## 8. Reporting and CI/CD
+
+**Reporting:** Playwright's built-in HTML reporter generates execution reports containing test results, execution details, and failure information.
+
+View the report locally:
 
 ```bash
 npx playwright show-report
 ```
 
-The HTML report provides test execution results and details about failed tests.
+**CI/CD:** GitHub Actions automatically executes the automation suite on pushes and pull requests to the `main` branch.
 
-## Notes
+The workflow performs dependency installation, browser setup, TypeScript validation, test execution, and HTML report artifact upload. The report upload is configured to run even when tests fail.
 
-- The application is hosted locally using Python's HTTP server.
-- API responses are mocked using Playwright route interception.
-- The framework is configured to support parallel test execution.
-- Test data and page interactions are maintained separately to improve reusability and maintainability.
+## 9. AI Tools Used and Technical Decisions
+
+### AI Tools Used
+
+**ChatGPT** was used as an assistance tool for:
+- Understanding assignment requirements.
+- Exploring framework design and implementation approaches.
+- Troubleshooting and reviewing code.
+- Improving technical documentation.
+
+The implementation and test execution were validated as part of the development process.
+
+### Key Technical Decisions
+
+| Decision | Reason |
+|---|---|
+| Playwright with TypeScript | Type safety and maintainable automation |
+| Page Object Model | Separation of UI interactions and test logic |
+| Custom Playwright fixtures | Reusable test setup and reduced duplication |
+| `page.route()` | Backend-independent API mocking |
+| Playwright HTML reporter | Detailed reporting without additional dependencies |
+| GitHub Actions | Automated CI/CD execution |
+
+## 10. Future Improvements
+
+Potential enhancements as the framework grows:
+
+- Cross-browser execution using Firefox and WebKit.
+- Environment-specific configurations.
+- Reusable authentication and test data fixtures.
+- API contract validation.
+- Allure reporting for advanced reporting needs.
+- Integration with test management tools such as Jira and Zephyr.
+- Docker-based execution for consistent environments.
+
+---
+
+**Conclusion:** This project demonstrates a lightweight and maintainable Playwright TypeScript automation framework with reusable components, API mocking, HTML reporting, and CI/CD integration.
